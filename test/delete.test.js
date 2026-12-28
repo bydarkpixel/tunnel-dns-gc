@@ -151,6 +151,28 @@ test('stops at the first failed deletion and can be run again', async (context) 
     assert.equal((await backups()).length, 2);
 });
 
+test('accepts the short answer to a deletion that the API reference shows', async (context) => {
+    const { api, run } = await createWorld(context, {
+        tunnels: [deletedTunnel(1)],
+        records: [record('a.example.com', 1), record('b.example.com', 1)],
+        intercept({ method, path }, state) {
+            if (method !== 'DELETE') {
+                return undefined;
+            }
+
+            const id = path.split('/').at(-1);
+            state.records = state.records.filter((item) => item.id !== id);
+
+            return { status: 200, body: { result: { id } } };
+        },
+    });
+
+    const { code, stderr } = await run('--delete');
+
+    assert.equal(code, 0, stderr);
+    assert.deepEqual(api.names(), []);
+});
+
 test('names the missing permission when the token can only read DNS', async (context) => {
     const { api, run } = await createWorld(context, {
         tunnels: [deletedTunnel(1)],
