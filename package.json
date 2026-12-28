@@ -1,0 +1,45 @@
+{
+  "name": "tunnel-dns-gc",
+  "version": "0.1.0",
+  "description": "Find and delete DNS records that point to deleted Cloudflare Tunnels.",
+  "keywords": [
+    "cloudflare",
+    "cloudflare-tunnel",
+    "cloudflared",
+    "cfargotunnel",
+    "dns",
+    "cleanup",
+    "cli",
+    "ci"
+  ],
+  "license": "MIT",
+  "author": "DarkPixel (https://dark-pixel.com)",
+  "homepage": "https://github.com/bydarkpixel/tunnel-dns-gc#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bydarkpixel/tunnel-dns-gc.git"
+  },
+  "bugs": "https://github.com/bydarkpixel/tunnel-dns-gc/issues",
+  "type": "module",
+  "bin": {
+    "tunnel-dns-gc": "src/cli.js"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "lint": "eslint . && prettier --check .",
+    "format": "eslint --fix . && prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
+  }
+}
