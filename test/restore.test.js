@@ -83,6 +83,34 @@ test('continues after a refused record and gives exit code 1', async (context) =
     assert.deepEqual(api.names(), ['b.example.com']);
 });
 
+test('says where it stopped when the connection is lost, and the next run does the rest', async (context) => {
+    let isOffline = true;
+    const { api, run, readOnlyBackup } = await createWorld(context, {
+        tunnels: [deletedTunnel(1)],
+        records: ['a', 'b', 'c'].map((name) => record(`${name}.example.com`, 1)),
+        intercept: ({ method, body }) => {
+            if (isOffline && method === 'POST' && body.name === 'b.example.com') {
+                api.dropConnections();
+            }
+        },
+    });
+
+    await run('--delete');
+    const { path } = await readOnlyBackup();
+    const { code, stderr } = await run('restore', path);
+
+    assert.equal(code, 1);
+    assert.match(
+        stderr,
+        /Stopped at b\.example\.com: No answer from the Cloudflare API .*Restored 1 of 3 before that\./,
+    );
+
+    isOffline = false;
+
+    assert.equal((await run('restore', path)).code, 0);
+    assert.deepEqual(api.names(), ['a.example.com', 'b.example.com', 'c.example.com']);
+});
+
 test('refuses files that are not a backup', async (context) => {
     const { api, directory, run } = await createWorld(context);
     const path = join(directory, 'file.json');
