@@ -1,5 +1,5 @@
 import { readBackup } from './backup.js';
-import { ApiError } from './errors.js';
+import { ApiError, StopError } from './errors.js';
 import { normalizeName, writableFields } from './records.js';
 
 // Cloudflare does not allow these next to a CNAME record with the same name.
@@ -16,8 +16,12 @@ export async function restore(client, { file }, print) {
             restored += outcome === 'restored' ? 1 : 0;
             print(`${record.name}: ${outcome}`);
         } catch (error) {
-            if (!(error instanceof ApiError) || error.status === 429) {
+            if (!(error instanceof StopError)) {
                 throw error;
+            }
+
+            if (!(error instanceof ApiError) || error.status === 429) {
+                throw new StopError(describeStop(record, error, { restored, total: entries.length }));
             }
 
             failed++;
@@ -28,6 +32,11 @@ export async function restore(client, { file }, print) {
     print(`Restored ${restored} of ${entries.length}.`);
 
     return failed === 0 ? 0 : 1;
+}
+
+/** The record can be there although the answer was lost, so the next run looks again. */
+function describeStop({ name }, { message }, { restored, total }) {
+    return `Stopped at ${name}: ${message} Restored ${restored} of ${total} before that. Run the command again, it skips the records that are back.`;
 }
 
 async function restoreRecord(client, zone, record) {
