@@ -16,7 +16,7 @@ export function createClient({ token, baseUrl, notify }) {
             const response = await send(method, url, body);
 
             if (response.status !== 429) {
-                return readAnswer(response);
+                return readAnswer(method, response);
             }
 
             const seconds = waitSeconds(response);
@@ -93,18 +93,27 @@ function readItems({ result }) {
     return items;
 }
 
-function readAnswer({ status, text }) {
+function readAnswer(method, { status, text }) {
     if (status >= 300 && status < 400) {
         throw new ApiError(`HTTP ${status}: refused to follow a redirect.`, status);
     }
 
     const answer = parseJson(text);
 
-    if (status < 200 || status >= 300 || answer?.success !== true) {
+    if (status < 200 || status >= 300 || !isSuccess(method, answer)) {
         throw new ApiError([`HTTP ${status}`, ...errorMessages(answer)].join(', '), status);
     }
 
     return answer;
+}
+
+/** For a deleted DNS record the API reference shows only `{ result: { id } }`, without `success`. */
+function isSuccess(method, answer) {
+    if (method === 'DELETE' && answer?.success === undefined) {
+        return typeof answer?.result?.id === 'string';
+    }
+
+    return answer?.success === true;
 }
 
 function parseJson(text) {
