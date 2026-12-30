@@ -5,7 +5,7 @@ Find the DNS records that point to deleted Cloudflare Tunnels, and delete them.
 When you delete a tunnel, its DNS records stay ([cloudflared#354](https://github.com/cloudflare/cloudflared/issues/354)), and `cloudflared` has no command to remove them ([cloudflared#781](https://github.com/cloudflare/cloudflared/issues/781)). If your CI or Terraform creates tunnels, old records pile up. This command looks through all zones that your API token can read:
 
 ```
-$ npx github:bydarkpixel/tunnel-dns-gc#v0.1.1
+$ npx tunnel-dns-gc
 Checked 1 zone and 1 account.
 
 ZONE         RECORD              TUNNEL                                DECISION  REASON
@@ -39,8 +39,8 @@ export CLOUDFLARE_API_TOKEN=...
 ## Use
 
 ```sh
-npx github:bydarkpixel/tunnel-dns-gc#v0.1.1            # show the list
-npx github:bydarkpixel/tunnel-dns-gc#v0.1.1 --delete   # delete the stale records
+npx tunnel-dns-gc            # show the list
+npx tunnel-dns-gc --delete   # delete the stale records
 ```
 
 | Option | What it does |
@@ -74,7 +74,7 @@ A tunnel that exists but is not connected counts as alive. If one zone, account 
 Before the first deletion, the command saves the records in `tunnel-dns-gc-backup-<time>.json` in the current directory. If that fails, nothing is deleted. To create the records again:
 
 ```sh
-npx github:bydarkpixel/tunnel-dns-gc#v0.1.1 restore tunnel-dns-gc-backup-20261228T101500000Z.json
+npx tunnel-dns-gc restore tunnel-dns-gc-backup-20261228T101500000Z.json
 ```
 
 It skips names that have an A, AAAA, CNAME or NS record again. To restore only some records, remove the others from the file. In CI, keep the file as an artifact.
